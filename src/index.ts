@@ -1,5 +1,6 @@
 import dotenv from 'dotenv'
 import FeedGenerator from './server'
+import { MorningBriefScheduler } from './scheduler/morningBrief'
 
 const run = async () => {
   dotenv.config()
@@ -19,11 +20,33 @@ const run = async () => {
       maybeInt(process.env.FEEDGEN_SUBSCRIPTION_RECONNECT_DELAY) ?? 3000,
     hostname,
     serviceDid,
+    slackToken: maybeStr(process.env.SLACK_BOT_TOKEN),
+    slackUserId: maybeStr(process.env.SLACK_USER_ID),
+    slackChannelId: maybeStr(process.env.SLACK_CHANNEL_ID),
+    contentPipelineListId: maybeStr(process.env.CONTENT_PIPELINE_LIST_ID),
   })
   await server.start()
   console.log(
     `🤖 running feed generator at http://${server.cfg.listenhost}:${server.cfg.port}`,
   )
+
+  // Initialize morning brief scheduler if Slack is configured
+  const slackToken = maybeStr(process.env.SLACK_BOT_TOKEN)
+  const slackUserId = maybeStr(process.env.SLACK_USER_ID)
+  const slackChannelId = maybeStr(process.env.SLACK_CHANNEL_ID)
+  const contentPipelineListId = maybeStr(process.env.CONTENT_PIPELINE_LIST_ID)
+
+  if (slackToken && slackUserId && slackChannelId && contentPipelineListId) {
+    const morningBrief = new MorningBriefScheduler(slackToken, {
+      userId: slackUserId,
+      channelId: slackChannelId,
+      contentPipelineListId: contentPipelineListId,
+    })
+    morningBrief.start()
+    console.log('📅 Morning brief scheduler initialized')
+  } else {
+    console.log('⚠️  Morning brief scheduler disabled (missing Slack configuration)')
+  }
 }
 
 const maybeStr = (val?: string) => {

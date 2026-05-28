@@ -16,4 +16,8 @@ export type Config = {
   serviceDid: string
   publisherDid: string
   subscriptionReconnectDelay: number
+  slackToken?: string
+  slackUserId?: string
+  slackChannelId?: string
+  contentPipelineListId?: string
 }
